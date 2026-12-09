@@ -18,7 +18,7 @@ import {
   ShieldCheck,
   Zap,
   Code
-} from 'lucide-vue-next'
+} from '@lucide/vue'
 import { PorticoApiClient } from '../api/client'
 import type {
   McpServer,
