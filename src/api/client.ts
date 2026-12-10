@@ -1,23 +1,39 @@
-import type { McpServer, McpTool, RegisterServerInput } from '../types'
+import type { McpServer, McpTool, RegisterServerInput, UserCredentialStatus } from '../types'
 
 export class PorticoApiClient {
   private baseUrl: string
+  private apiPrefix: string
   private adminToken?: string
+  private userId?: string
 
-  constructor(options?: { baseUrl?: string; adminToken?: string }) {
+  constructor(options?: { baseUrl?: string; apiPrefix?: string; adminToken?: string; userId?: string }) {
     this.baseUrl = (options?.baseUrl || '').replace(/\/$/, '')
+    this.apiPrefix = (options?.apiPrefix ?? '/v1').replace(/\/$/, '')
     this.adminToken = options?.adminToken
+    this.userId = options?.userId
   }
 
   public setBaseUrl(url: string) {
-    this.baseUrl = url.replace(/\/$/, '')
+    this.baseUrl = (url || '').replace(/\/$/, '')
+  }
+
+  public setApiPrefix(prefix: string) {
+    this.apiPrefix = (prefix ?? '/v1').replace(/\/$/, '')
   }
 
   public setAdminToken(token?: string) {
     this.adminToken = token
   }
 
-  private async request<T>(path: string, options: RequestInit & { tenantId?: string } = {}): Promise<T> {
+  public setUserId(userId?: string) {
+    this.userId = userId
+  }
+
+  async checkHealth(): Promise<{ status: string }> {
+    return this.request<{ status: string }>('/livez')
+  }
+
+  private async request<T>(path: string, options: RequestInit & { tenantId?: string; userId?: string } = {}): Promise<T> {
     const url = `${this.baseUrl}${path}`
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -31,6 +47,11 @@ export class PorticoApiClient {
 
     if (options.tenantId) {
       headers['X-Tenant-ID'] = options.tenantId
+    }
+
+    const effUserId = options.userId || this.userId
+    if (effUserId) {
+      headers['X-User-ID'] = effUserId
     }
 
     const res = await fetch(url, {
@@ -57,7 +78,7 @@ export class PorticoApiClient {
   }
 
   async fetchServers(tenantId: string): Promise<McpServer[]> {
-    const data = await this.request<McpServer[]>('/gateway/servers', { tenantId })
+    const data = await this.request<McpServer[]>(`${this.apiPrefix}/servers`, { tenantId })
     return Array.isArray(data) ? data : []
   }
 
@@ -82,7 +103,7 @@ export class PorticoApiClient {
   }
 
   async fetchTools(tenantId: string): Promise<McpTool[]> {
-    const data = await this.request<McpTool[]>('/gateway/tools', { tenantId })
+    const data = await this.request<McpTool[]>(`${this.apiPrefix}/tools`, { tenantId })
     return Array.isArray(data) ? data : []
   }
 
@@ -107,24 +128,92 @@ export class PorticoApiClient {
   }
 
   async registerServer(tenantId: string, payload: RegisterServerInput): Promise<any> {
-    return this.request('/gateway/servers', {
+    return this.request(`${this.apiPrefix}/servers`, {
       method: 'POST',
       tenantId,
       body: JSON.stringify(payload)
     })
   }
 
+  async updateServer(tenantId: string, serverId: string, payload: Partial<RegisterServerInput>): Promise<McpServer> {
+    return this.request<McpServer>(`${this.apiPrefix}/servers/${serverId}`, {
+      method: 'PATCH',
+      tenantId,
+      body: JSON.stringify(payload)
+    })
+  }
+
   async deleteServer(tenantId: string, serverId: string): Promise<void> {
-    await this.request(`/gateway/servers/${serverId}`, {
+    await this.request(`${this.apiPrefix}/servers/${serverId}`, {
       method: 'DELETE',
       tenantId
     })
   }
 
   async syncTools(tenantId: string): Promise<any> {
-    return this.request('/api/tools/sync', {
+    return this.request(`${this.apiPrefix}/tools/sync`, {
       method: 'POST',
       tenantId
+    })
+  }
+
+  async getUserCredentialStatus(tenantId: string, serverId: string, userId?: string): Promise<UserCredentialStatus> {
+    return this.request<UserCredentialStatus>(`${this.apiPrefix}/servers/${serverId}/user-credentials/status`, {
+      tenantId,
+      userId
+    })
+  }
+
+  async upsertUserCredential(
+    tenantId: string,
+    serverId: string,
+    payload: { auth_token?: string; auth_header_name?: string; custom_headers?: Record<string, string>; expires_at?: string },
+    userId?: string
+  ): Promise<UserCredentialStatus> {
+    return this.request<UserCredentialStatus>(`${this.apiPrefix}/servers/${serverId}/user-credentials`, {
+      method: 'PUT',
+      tenantId,
+      userId,
+      body: JSON.stringify(payload)
+    })
+  }
+
+  async deleteUserCredential(tenantId: string, serverId: string, userId?: string): Promise<void> {
+    await this.request(`${this.apiPrefix}/servers/${serverId}/user-credentials`, {
+      method: 'DELETE',
+      tenantId,
+      userId
+    })
+  }
+
+  async startOAuthAuthorize(
+    tenantId: string,
+    serverId: string,
+    redirectUri: string,
+    scopes: string[] = [],
+    userId?: string
+  ): Promise<{ authorize_url: string; state: string; expires_in: number }> {
+    return this.request(`${this.apiPrefix}/servers/${serverId}/oauth/authorize`, {
+      method: 'POST',
+      tenantId,
+      userId,
+      body: JSON.stringify({ redirect_uri: redirectUri, scopes })
+    })
+  }
+
+  async exchangeOAuthCode(
+    tenantId: string,
+    serverId: string,
+    code: string,
+    state: string,
+    redirectUri?: string,
+    userId?: string
+  ): Promise<{ status: string; server_id: string; user_id: string; expires_at?: string | null }> {
+    return this.request(`${this.apiPrefix}/servers/${serverId}/oauth/exchange`, {
+      method: 'POST',
+      tenantId,
+      userId,
+      body: JSON.stringify({ code, state, redirect_uri: redirectUri })
     })
   }
 }

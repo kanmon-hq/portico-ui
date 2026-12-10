@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portico Console — Local Development</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-emerald-500 selection:text-white">
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <header class="mb-8 border-b border-slate-800 pb-6 flex items-center justify-between">
+      <div>
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center font-bold text-white text-xl shadow-lg shadow-emerald-500/20">
+            PT
+          </div>
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-white">Portico MCP Gateway Console</h1>
+            <p class="text-sm text-slate-400">FastMCP Integration Hub &amp; Tool Routing Local Development Environment</p>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center space-x-3 text-xs">
+        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-medium">
+          <span class="text-slate-400">User:</span>
+          <select id="dev-user-selector" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer">
+            <option value="dev_user_1" class="bg-slate-900">dev_user_1</option>
+            <option value="dev_user_2" class="bg-slate-900">dev_user_2</option>
+            <option value="admin_user" class="bg-slate-900">admin_user</option>
+          </select>
+        </label>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Backend: http://localhost:8001
+        </span>
+      </div>
+    </header>
+
+    <div id="oauth-callback-banner" class="hidden mb-6 p-4 rounded-2xl border text-sm font-medium"></div>
+
+    <main id="console-mount"></main>
+  </div>
+
+  <script type="module">
+    const adminToken = import.meta.env.VITE_PORTICO_ADMIN_TOKEN || '';
+    const apiBase = import.meta.env.VITE_PORTICO_API_BASE_URL || '';
+    const defaultUserId = import.meta.env.VITE_PORTICO_USER_ID || 'dev_user_1';
+    const defaultTenants = [
+      { id: 'tenant_default', name: 'Default Tenant' },
+      { id: 'tenant_demo', name: 'Demo Tenant' }
+    ];
+
+    const params = new URLSearchParams(window.location.search);
+    const cbCode = params.get('code');
+    const cbState = params.get('state');
+    const cbError = params.get('error');
+    const connectedMsg = params.get('oauth_connected');
+    const banner = document.getElementById('oauth-callback-banner');
+    const userSelector = document.getElementById('dev-user-selector');
+
+    function showBanner(text, isError = false) {
+      if (!banner) return;
+      banner.textContent = text;
+      banner.className = isError
+        ? 'mb-6 p-4 rounded-2xl border text-sm font-medium bg-rose-950/60 border-rose-800 text-rose-200'
+        : 'mb-6 p-4 rounded-2xl border text-sm font-medium bg-emerald-950/60 border-emerald-800 text-emerald-200';
+    }
+
+    async function mountConsole(initialUserId) {
+      await import('/src/index.ts');
+      const mount = document.getElementById('console-mount');
+      if (!mount) return;
+      const consoleEl = document.createElement('portico-console');
+      consoleEl.id = 'portico-console-app';
+      consoleEl.setAttribute('title', 'Portico MCP Gateway 管理コンソール');
+      if (adminToken) consoleEl.setAttribute('admin-token', adminToken);
+      if (apiBase) consoleEl.setAttribute('api-base-url', apiBase);
+      if (initialUserId) consoleEl.setAttribute('user-id', initialUserId);
+      consoleEl.setAttribute('tenants-json', JSON.stringify(defaultTenants));
+      mount.appendChild(consoleEl);
+
+      if (userSelector) {
+        userSelector.value = initialUserId;
+        userSelector.addEventListener('change', (e) => {
+          consoleEl.setAttribute('user-id', e.target.value);
+        });
+      }
+    }
+
+    // パターン B-1: OAuth コールバック処理中はコンソールをマウントせず exchange 完了後に "/" へ遷移
+    if (cbCode && cbState) {
+      const rawPending = window.localStorage.getItem('portico_oauth_pending');
+      if (rawPending) {
+        const pending = JSON.parse(rawPending);
+        if (userSelector && pending.userId) userSelector.value = pending.userId;
+        showBanner(`「${pending.serverName}」の OAuth トークン交換を実行中...`);
+        fetch(`${apiBase}/v1/servers/${pending.serverId}/oauth/exchange`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Tenant-ID': pending.tenantId,
+            'X-User-ID': pending.userId,
+            ...(adminToken ? { Authorization: `Bearer ${adminToken}`, 'X-Admin-Secret': adminToken } : {})
+          },
+          body: JSON.stringify({
+            code: cbCode,
+            state: cbState,
+            redirect_uri: pending.redirectUri
+          })
+        })
+          .then(async (res) => {
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(body.detail || `HTTP ${res.status}`);
+            window.localStorage.removeItem('portico_oauth_pending');
+            const next = new URL('/', window.location.origin);
+            next.searchParams.set('oauth_connected', `${pending.userId} / ${pending.serverName}`);
+            next.searchParams.set('user_id', pending.userId);
+            window.location.replace(next.toString());
+          })
+          .catch((err) => {
+            window.history.replaceState({}, '', '/');
+            showBanner(`❌ OAuth トークン交換に失敗しました: ${err.message}`, true);
+            mountConsole(pending.userId || defaultUserId);
+          });
+      } else {
+        window.history.replaceState({}, '', '/');
+        showBanner('OAuth コールバックを受信しましたが pending 情報が見つかりません。', true);
+        mountConsole(defaultUserId);
+      }
+    } else {
+      const activeUserId = params.get('user_id') || defaultUserId;
+      if (cbError) {
+        showBanner(`OAuth 認可エラー: ${cbError} (${params.get('error_description') || ''})`, true);
+        window.history.replaceState({}, '', '/');
+      } else if (connectedMsg) {
+        showBanner(`✅ OAuth 連携が完了しました (${connectedMsg})`);
+        window.history.replaceState({}, '', '/');
+      }
+      mountConsole(activeUserId);
+    }
+  </script>
+</body>
+</html>
