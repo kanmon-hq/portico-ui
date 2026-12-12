@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { KanmonButton, KanmonModal } from '@kanmon-hq/kanmon-ui'
+import { KanmonButton, KanmonInput, KanmonModal } from '@kanmon-hq/kanmon-ui'
 import type { McpServer } from '../types'
 
 const props = defineProps<{
@@ -55,10 +55,9 @@ watch(
       <div v-if="server.auth_type === 'oauth2'" class="space-y-4 text-xs">
         <div>
           <label class="block font-semibold text-slate-300 mb-1">コールバック URI (親サービス側)</label>
-          <input
+          <KanmonInput
             v-model="redirectUri"
             type="text"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono"
           />
         </div>
 
@@ -85,11 +84,10 @@ watch(
 
         <div v-if="oauthAuthorizeUrl" class="space-y-2.5 pt-2 border-t border-slate-800">
           <label class="block font-semibold text-slate-300">2. コールバックで受け取った認可コード (code)</label>
-          <input
+          <KanmonInput
             v-model="callbackCode"
             type="text"
             placeholder="認可コード (code) を貼り付け"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono"
           />
           <button
             @click="emit('exchangeOAuth', { code: callbackCode.trim(), state: oauthState, redirectUri: redirectUri.trim() })"
@@ -105,21 +103,19 @@ watch(
       <div v-else class="space-y-4 text-xs">
         <div v-if="server.auth_type === 'api_key'">
           <label class="block font-semibold text-slate-300 mb-1">ヘッダー名 (任意・未指定時はサーバー設定を使用)</label>
-          <input
+          <KanmonInput
             v-model="headerName"
             type="text"
             placeholder="X-API-Key"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono"
           />
         </div>
 
         <div>
           <label class="block font-semibold text-slate-300 mb-1">個人アクセストークン (PAT) / API キー *</label>
-          <input
+          <KanmonInput
             v-model="token"
             type="password"
             placeholder="ghp_xxxxxxxxxxxx / secret-token"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono"
           />
         </div>
       </div>

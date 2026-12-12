@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Building2, RefreshCw, Search, Server, Trash2 } from '@lucide/vue'
+import { KanmonInput, KanmonPanel } from '@kanmon-hq/kanmon-ui'
 import type { McpServer, TenantOption } from '../types'
 
 const props = defineProps<{
@@ -47,11 +48,11 @@ const filteredServers = computed(() => {
       <div class="flex items-center gap-3 w-full sm:w-auto flex-1">
         <div class="relative flex-1 max-w-md">
           <Search class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
+          <KanmonInput
             v-model="searchQuery"
             type="text"
             placeholder="サーバー名, URL, テナント ID で検索..."
-            class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-purple-500"
+            class="pl-10 text-xs sm:text-sm"
           />
         </div>
 
@@ -83,7 +84,7 @@ const filteredServers = computed(() => {
     </div>
 
     <!-- テーブル -->
-    <div class="bg-slate-900/60 rounded-2xl border border-slate-800 shadow-xl overflow-hidden">
+    <KanmonPanel padding="none" overflow="hidden">
       <div class="p-4 border-b border-slate-800 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <Server class="w-4 h-4 text-purple-400" />
@@ -181,6 +182,6 @@ const filteredServers = computed(() => {
           </tbody>
         </table>
       </div>
-    </div>
+    </KanmonPanel>
   </div>
 </template>

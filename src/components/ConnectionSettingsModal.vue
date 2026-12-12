@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { CheckCircle2, AlertCircle, Settings, RotateCcw } from '@lucide/vue'
-import { KanmonButton, KanmonModal } from '@kanmon-hq/kanmon-ui'
+import { KanmonButton, KanmonInput, KanmonModal } from '@kanmon-hq/kanmon-ui'
 import { PorticoApiClient } from '../api/client'
 
 const props = defineProps<{
@@ -86,31 +86,28 @@ function handleSave() {
       <div class="space-y-4 text-xs">
         <div>
           <label class="block font-semibold text-slate-300 mb-1">接続先ベース URL (api-base-url)</label>
-          <input
+          <KanmonInput
             v-model="formBaseUrl"
             type="text"
             placeholder="空欄 = 同一ホスト / プロキシ (例: http://localhost:8001)"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono focus:outline-none focus:border-purple-500"
           />
         </div>
 
         <div>
           <label class="block font-semibold text-slate-300 mb-1">API プレフィックス (api-prefix)</label>
-          <input
+          <KanmonInput
             v-model="formApiPrefix"
             type="text"
             placeholder="/v1"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono focus:outline-none focus:border-purple-500"
           />
         </div>
 
         <div>
           <label class="block font-semibold text-slate-300 mb-1">ゲートウェイ共有シークレット / 管理者トークン</label>
-          <input
+          <KanmonInput
             v-model="formAdminToken"
             type="password"
             placeholder="未設定時は認証ヘッダーなし (開発モード)"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono focus:outline-none focus:border-purple-500"
           />
         </div>
 

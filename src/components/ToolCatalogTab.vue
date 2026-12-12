@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Search } from '@lucide/vue'
+import { KanmonInput } from '@kanmon-hq/kanmon-ui'
 import type { McpTool } from '../types'
 
 const props = defineProps<{
@@ -27,11 +28,11 @@ const filteredTools = computed(() => {
   <div class="space-y-6">
     <div class="relative max-w-md">
       <Search class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-      <input
+      <KanmonInput
         v-model="searchQuery"
         type="text"
         placeholder="ツール名, 説明, サーバー名で検索..."
-        class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-purple-500"
+        class="pl-10 text-xs sm:text-sm"
       />
     </div>
 

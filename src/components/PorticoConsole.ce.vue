@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { AlertCircle, CheckCircle2, Cpu, Network, Plus, RefreshCw, Server, Settings, Sliders } from '@lucide/vue'
+import { KanmonAlert, KanmonTabs } from '@kanmon-hq/kanmon-ui'
 import { PorticoApiClient } from '../api/client'
 import type { McpServer, McpTool, RegisterServerInput, TenantOption } from '../types'
 import AddServerModal from './AddServerModal.vue'
@@ -110,6 +111,11 @@ const oauthAuthorizeUrl = ref('')
 const oauthState = ref('')
 
 const builtinToolsCount = computed(() => tools.value.filter((t) => t.is_builtin).length)
+const consoleTabs = computed(() => [
+  { id: 'servers', label: 'MCP サーバー一覧', icon: Server, badge: servers.value.length },
+  { id: 'tools', label: 'ツールカタログ', icon: Cpu, badge: tools.value.length },
+  { id: 'system', label: 'システム構成', icon: Sliders }
+])
 
 function showAlert(msg: string, type: 'success' | 'error' = 'success') {
   statusMessage.value = msg
@@ -385,53 +391,24 @@ onMounted(refreshData)
     </div>
 
     <!-- アラート表示 -->
-    <div
+    <KanmonAlert
       v-if="statusMessage"
-      class="p-4 rounded-2xl flex items-center justify-between text-xs sm:text-sm border"
-      :class="statusType === 'success' ? 'bg-emerald-950/40 border-emerald-800 text-emerald-300' : 'bg-rose-950/40 border-rose-800 text-rose-300'"
+      :variant="statusType"
+      dismissible
+      @dismiss="statusMessage = null"
     >
-      <div class="flex items-center gap-2">
+      <template #icon>
         <CheckCircle2 v-if="statusType === 'success'" class="w-5 h-5 text-emerald-400 shrink-0" />
         <AlertCircle v-else class="w-5 h-5 text-rose-400 shrink-0" />
-        <span>{{ statusMessage }}</span>
-      </div>
-      <button @click="statusMessage = null" class="text-slate-400 hover:text-white">&times;</button>
-    </div>
+      </template>
+      {{ statusMessage }}
+    </KanmonAlert>
 
     <!-- KPI サマリー -->
     <StatsOverview :servers-count="servers.length" :tools-count="tools.length" :builtin-tools-count="builtinToolsCount" />
 
     <!-- タブ切り替え -->
-    <div class="flex items-center gap-2 border-b border-slate-800">
-      <button
-        @click="activeTab = 'servers'"
-        class="pb-3 px-4 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer"
-        :class="activeTab === 'servers' ? 'border-purple-500 text-purple-400' : 'border-transparent text-slate-400 hover:text-slate-200'"
-      >
-        <Server class="w-4 h-4" />
-        <span>MCP サーバー一覧</span>
-        <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-800 text-slate-300 font-medium">{{ servers.length }}</span>
-      </button>
-
-      <button
-        @click="activeTab = 'tools'"
-        class="pb-3 px-4 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer"
-        :class="activeTab === 'tools' ? 'border-purple-500 text-purple-400' : 'border-transparent text-slate-400 hover:text-slate-200'"
-      >
-        <Cpu class="w-4 h-4" />
-        <span>ツールカタログ</span>
-        <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-800 text-slate-300 font-medium">{{ tools.length }}</span>
-      </button>
-
-      <button
-        @click="activeTab = 'system'"
-        class="pb-3 px-4 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 transition-colors cursor-pointer"
-        :class="activeTab === 'system' ? 'border-purple-500 text-purple-400' : 'border-transparent text-slate-400 hover:text-slate-200'"
-      >
-        <Sliders class="w-4 h-4" />
-        <span>システム構成</span>
-      </button>
-    </div>
+    <KanmonTabs v-model="activeTab" :tabs="consoleTabs" accent="purple" />
 
     <!-- 各タブ -->
     <ServerListTab

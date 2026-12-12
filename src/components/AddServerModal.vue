@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { KanmonButton, KanmonModal } from '@kanmon-hq/kanmon-ui'
+import { KanmonButton, KanmonInput, KanmonModal } from '@kanmon-hq/kanmon-ui'
 import type { RegisterServerInput, TenantOption } from '../types'
 
 const props = defineProps<{
@@ -15,7 +15,9 @@ const emit = defineEmits<{
   submit: [payload: { tenantId: string; data: RegisterServerInput }]
 }>()
 
-function createInitialForm(): RegisterServerInput {
+type ServerForm = RegisterServerInput & Required<Pick<RegisterServerInput, 'auth_token' | 'auth_header_name' | 'oauth_authorize_url' | 'oauth_token_url' | 'oauth_client_id' | 'oauth_client_secret'>>
+
+function createInitialForm(): ServerForm {
   return {
     name: '',
     url: '',
@@ -33,7 +35,7 @@ function createInitialForm(): RegisterServerInput {
   }
 }
 
-const form = ref<RegisterServerInput>(createInitialForm())
+const form = ref<ServerForm>(createInitialForm())
 const selectedTenantId = ref(props.defaultTenantId || props.tenants[0]?.id || 'tenant_default')
 const scopesInput = ref('crm:read, crm:write')
 const errorMsg = ref<string | null>(null)
@@ -82,21 +84,19 @@ function handleSubmit() {
       <div class="space-y-4 text-xs">
         <div>
           <label class="block font-semibold text-slate-300 mb-1">サーバー名 *</label>
-          <input
+          <KanmonInput
             v-model="form.name"
             type="text"
             placeholder="例: Notion MCP"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 focus:outline-none focus:border-purple-500"
           />
         </div>
 
         <div>
           <label class="block font-semibold text-slate-300 mb-1">エンドポイント URL *</label>
-          <input
+          <KanmonInput
             v-model="form.url"
             type="text"
             placeholder="https://mcp.notion.com/mcp"
-            class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono focus:outline-none focus:border-purple-500"
           />
         </div>
 
@@ -145,31 +145,27 @@ function handleSubmit() {
             <span>MCP OAuth 2.1 自動検出 (.well-known / DCR) を使用</span>
           </label>
           <div v-if="!form.oauth_discovery" class="space-y-2.5">
-            <input
+            <KanmonInput
               v-model="form.oauth_authorize_url"
               type="text"
               placeholder="Authorize URL (例: https://accounts.google.com/o/oauth2/v2/auth)"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-slate-100 font-mono"
             />
-            <input
+            <KanmonInput
               v-model="form.oauth_token_url"
               type="text"
               placeholder="Token URL (例: https://oauth2.googleapis.com/token)"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-slate-100 font-mono"
             />
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <input
+            <KanmonInput
               v-model="form.oauth_client_id"
               type="text"
               :placeholder="form.oauth_discovery ? 'Client ID (DCR非対応時は必須)' : 'Client ID'"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-slate-100 font-mono"
             />
-            <input
+            <KanmonInput
               v-model="form.oauth_client_secret"
               type="password"
               :placeholder="form.oauth_discovery ? 'Client Secret (任意)' : 'Client Secret'"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-slate-100 font-mono"
             />
           </div>
         </div>
@@ -177,20 +173,18 @@ function handleSubmit() {
         <div v-if="form.auth_type !== 'none' && form.auth_type !== 'oauth2' && form.credential_scope !== 'user'" class="space-y-3">
           <div v-if="form.auth_type === 'api_key'">
             <label class="block font-semibold text-slate-300 mb-1">認証ヘッダー名</label>
-            <input
+            <KanmonInput
               v-model="form.auth_header_name"
               type="text"
               placeholder="X-API-Key"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono focus:outline-none focus:border-purple-500"
             />
           </div>
           <div>
             <label class="block font-semibold text-slate-300 mb-1">認証トークン / シークレット</label>
-            <input
+            <KanmonInput
               v-model="form.auth_token"
               type="password"
               placeholder="secret-token-value"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-slate-100 font-mono focus:outline-none focus:border-purple-500"
             />
           </div>
         </div>
