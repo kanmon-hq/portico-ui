@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { CheckCircle2, AlertCircle, Settings, RotateCcw } from '@lucide/vue'
+import { KanmonButton, KanmonModal } from '@kanmon-hq/kanmon-ui'
 import { PorticoApiClient } from '../api/client'
 
 const props = defineProps<{
@@ -68,9 +69,9 @@ function handleSave() {
 </script>
 
 <template>
-  <div v-if="open" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+  <KanmonModal :open="open" size="medium">
+    <template #header>
+      <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <Settings class="w-4 h-4 text-purple-400" />
           <div>
@@ -80,6 +81,7 @@ function handleSave() {
         </div>
         <button @click="emit('close')" class="text-slate-400 hover:text-white">&times;</button>
       </div>
+    </template>
 
       <div class="space-y-4 text-xs">
         <div>
@@ -141,20 +143,23 @@ function handleSave() {
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
-        <button
+    <template #footer>
+      <div class="flex items-center justify-end gap-3">
+        <KanmonButton
           @click="emit('close')"
-          class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
+          variant="secondary"
+          size="small"
         >
           キャンセル
-        </button>
-        <button
+        </KanmonButton>
+        <KanmonButton
           @click="handleSave"
-          class="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-bold cursor-pointer"
+          variant="primary"
+          size="small"
         >
           保存して適用
-        </button>
+        </KanmonButton>
       </div>
-    </div>
-  </div>
+    </template>
+  </KanmonModal>
 </template>

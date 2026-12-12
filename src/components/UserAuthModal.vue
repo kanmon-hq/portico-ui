@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { KanmonButton, KanmonModal } from '@kanmon-hq/kanmon-ui'
 import type { McpServer } from '../types'
 
 const props = defineProps<{
@@ -37,8 +38,8 @@ watch(
 </script>
 
 <template>
-  <div v-if="open && server" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-5 shadow-2xl">
+  <KanmonModal v-if="server" :open="open" size="medium">
+    <template #header>
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div>
           <h3 class="text-base font-bold text-white">ユーザー個別連携 — {{ server.name }}</h3>
@@ -48,6 +49,7 @@ watch(
         </div>
         <button @click="emit('close')" class="text-slate-400 hover:text-white">&times;</button>
       </div>
+    </template>
 
       <!-- OAuth B-1 フロー -->
       <div v-if="server.auth_type === 'oauth2'" class="space-y-4 text-xs">
@@ -122,22 +124,25 @@ watch(
         </div>
       </div>
 
+    <template #footer>
       <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
-        <button
+        <KanmonButton
           @click="emit('close')"
-          class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
+          variant="secondary"
+          size="small"
         >
           閉じる
-        </button>
-        <button
+        </KanmonButton>
+        <KanmonButton
           v-if="server.auth_type !== 'oauth2'"
           @click="emit('savePat', { token: token.trim(), headerName: headerName.trim() || undefined })"
           :disabled="isLoading"
-          class="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold cursor-pointer"
+          variant="primary"
+          size="small"
         >
           資格情報を保存する
-        </button>
+        </KanmonButton>
       </div>
-    </div>
-  </div>
+    </template>
+  </KanmonModal>
 </template>
