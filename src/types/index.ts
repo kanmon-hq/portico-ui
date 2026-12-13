@@ -1,7 +1,6 @@
-export interface TenantOption {
-  id: string
-  name: string
-}
+import type { KanmonTenantOption } from '@kanmon-hq/kanmon-ui'
+
+export type TenantOption = KanmonTenantOption
 
 export interface McpServer {
   id: string

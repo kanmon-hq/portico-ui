@@ -23,7 +23,7 @@
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans selection:bg-emerald-500 selection:text-white">
   <div class="max-w-7xl mx-auto px-4 py-8">
-    <header class="mb-8 border-b border-slate-800 pb-6 flex items-center justify-between">
+    <header class="mb-8 border-b border-slate-800 pb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <div class="flex items-center space-x-3">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center font-bold text-white text-xl shadow-lg shadow-emerald-500/20">
@@ -35,15 +35,28 @@
           </div>
         </div>
       </div>
-      <div class="flex items-center space-x-3 text-xs">
-        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-medium">
-          <span class="text-slate-400">User:</span>
-          <select id="dev-user-selector" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer">
-            <option value="dev_user_1" class="bg-slate-900">dev_user_1</option>
-            <option value="dev_user_2" class="bg-slate-900">dev_user_2</option>
-            <option value="admin_user" class="bg-slate-900">admin_user</option>
-          </select>
-        </label>
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <div class="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3 py-1.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-300 font-medium max-w-full">
+          <span class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Dev Context</span>
+          <label class="inline-flex items-center gap-1.5">
+            <span class="text-slate-400">Tenant:</span>
+            <select id="dev-tenant-selector" class="bg-transparent text-purple-300 font-mono font-bold focus:outline-none cursor-pointer">
+              <option value="tenant_default" class="bg-slate-900">tenant_default</option>
+              <option value="tenant_demo" class="bg-slate-900">tenant_demo</option>
+              <option value="" class="bg-slate-900">(全テナント管理)</option>
+            </select>
+          </label>
+          <span class="text-slate-700">|</span>
+          <label class="inline-flex items-center gap-1.5">
+            <span class="text-slate-400">User:</span>
+            <select id="dev-user-selector" class="bg-transparent text-amber-300 font-mono font-bold focus:outline-none cursor-pointer">
+              <option value="" class="bg-slate-900">(指定なし)</option>
+              <option value="dev_user_1" class="bg-slate-900">dev_user_1</option>
+              <option value="dev_user_2" class="bg-slate-900">dev_user_2</option>
+              <option value="admin_user" class="bg-slate-900">admin_user</option>
+            </select>
+          </label>
+        </div>
         <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           Backend: http://localhost:8001
@@ -59,6 +72,7 @@
   <script type="module">
     const adminToken = import.meta.env.VITE_PORTICO_ADMIN_TOKEN || '';
     const apiBase = import.meta.env.VITE_PORTICO_API_BASE_URL || '';
+    const defaultTenantId = import.meta.env.VITE_PORTICO_TENANT_ID ?? 'tenant_default';
     const defaultUserId = import.meta.env.VITE_PORTICO_USER_ID || 'dev_user_1';
     const defaultTenants = [
       { id: 'tenant_default', name: 'Default Tenant' },
@@ -71,6 +85,7 @@
     const cbError = params.get('error');
     const connectedMsg = params.get('oauth_connected');
     const banner = document.getElementById('oauth-callback-banner');
+    const tenantSelector = document.getElementById('dev-tenant-selector');
     const userSelector = document.getElementById('dev-user-selector');
 
     function showBanner(text, isError = false) {
@@ -81,7 +96,7 @@
         : 'mb-6 p-4 rounded-2xl border text-sm font-medium bg-emerald-950/60 border-emerald-800 text-emerald-200';
     }
 
-    async function mountConsole(initialUserId) {
+    async function mountConsole(initialUserId, initialTenantId = defaultTenantId) {
       await import('/src/index.ts');
       const mount = document.getElementById('console-mount');
       if (!mount) return;
@@ -90,14 +105,30 @@
       consoleEl.setAttribute('title', 'Portico MCP Gateway 管理コンソール');
       if (adminToken) consoleEl.setAttribute('admin-token', adminToken);
       if (apiBase) consoleEl.setAttribute('api-base-url', apiBase);
+      if (initialTenantId) consoleEl.setAttribute('tenant-id', initialTenantId);
       if (initialUserId) consoleEl.setAttribute('user-id', initialUserId);
       consoleEl.setAttribute('tenants-json', JSON.stringify(defaultTenants));
       mount.appendChild(consoleEl);
 
+      if (tenantSelector) {
+        tenantSelector.value = initialTenantId;
+        tenantSelector.addEventListener('change', (e) => {
+          if (e.target.value) {
+            consoleEl.setAttribute('tenant-id', e.target.value);
+          } else {
+            consoleEl.removeAttribute('tenant-id');
+          }
+        });
+      }
+
       if (userSelector) {
         userSelector.value = initialUserId;
         userSelector.addEventListener('change', (e) => {
-          consoleEl.setAttribute('user-id', e.target.value);
+          if (e.target.value) {
+            consoleEl.setAttribute('user-id', e.target.value);
+          } else {
+            consoleEl.removeAttribute('user-id');
+          }
         });
       }
     }

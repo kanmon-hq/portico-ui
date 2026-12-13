@@ -2,55 +2,16 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import dts from 'vite-plugin-dts'
-import { resolve } from 'path'
+import { createKanmonWebComponentConfig } from '@kanmon-hq/kanmon-ui/vite'
 
-export default defineConfig({
-  plugins: [
-    vue({
-      customElement: true,
-    }),
-    tailwindcss(),
-    dts({
-      insertTypesEntry: true,
-    })
-  ],
-  resolve: {
-    alias: {
-      '@': resolve(__dirname, 'src')
-    }
-  },
-  server: {
+export default defineConfig(
+  createKanmonWebComponentConfig({
+    rootDir: import.meta.dirname,
+    libName: 'PorticoUI',
+    fileNameBase: 'portico-ui',
     port: 5173,
-    proxy: {
-      '/v1': {
-        target: 'http://localhost:8001',
-        changeOrigin: true
-      },
-      '/livez': {
-        target: 'http://localhost:8001',
-        changeOrigin: true
-      },
-      '/readyz': {
-        target: 'http://localhost:8001',
-        changeOrigin: true
-      }
-    }
-  },
-  define: {
-    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'production')
-  },
-  build: {
-    lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
-      name: 'PorticoUI',
-      fileName: (format) => `portico-ui.${format === 'es' ? 'js' : format + '.cjs'}`,
-      formats: ['es', 'umd']
-    },
-    rollupOptions: {
-      output: {
-        exports: 'named',
-        globals: {}
-      }
-    }
-  }
-})
+    proxyTarget: 'http://localhost:8001',
+    proxyPaths: ['/v1', '/livez', '/readyz'],
+    plugins: { vue, tailwindcss, dts }
+  })
+)
