@@ -1,0 +1,39 @@
+# @kanmon-hq/portico-ui
+
+> `@kanmon-hq/portico-ui` is an embeddable, framework-agnostic Web Components admin console (`<portico-console>`) and TypeScript client (`PorticoApiClient`) for the Portico multi-tenant MCP Gateway. Built with Vue 3, TypeScript, Tailwind CSS v4, and Shadow DOM style isolation, it embeds cleanly into React, Next.js, Vue 3, Angular, or Vanilla HTML apps with full support for external MCP server management, tool catalog browsing, and per-user OAuth 3LO (Pattern B-1) / PAT credentials.
+
+## Minimal Usage
+
+```bash
+npm install @kanmon-hq/portico-ui
+```
+
+```html
+<script type="module" src="https://unpkg.com/@kanmon-hq/portico-ui/dist/portico-ui.js"></script>
+<portico-console
+  api-base-url="/api/portico"
+  tenant-id="tenant_acme"
+  user-id="user_alice"
+  tenants-json='[{"id":"tenant_acme","name":"Acme Corp"}]'
+></portico-console>
+```
+
+## Core Documentation
+
+- [README.md](https://github.com/kanmon-hq/portico-ui/blob/main/README.md): Overview, Quick Start (HTML/CDN, Vue 3, React/Next.js), comparison table, component props, dev environment variables, and configuration resolution order.
+- [AGENTS.md](https://github.com/kanmon-hq/portico-ui/blob/main/AGENTS.md): Token-efficient technical reference for coding agents (exports, props, `PorticoApiClient` methods, dev proxy, build invariants).
+- [Portico Backend Repository](https://github.com/kanmon-hq/portico): Core Python (FastAPI + FastMCP 4) multi-tenant MCP gateway with per-user OAuth 3LO and SSRF protection.
+
+## Source Code Entry Points
+
+- [src/index.ts](https://github.com/kanmon-hq/portico-ui/blob/main/src/index.ts): Package exports (`registerPorticoUI`, `PorticoConsoleElement`, `PorticoConsoleSFC`, `PorticoApiClient`, TypeScript types).
+- [src/api/client.ts](https://github.com/kanmon-hq/portico-ui/blob/main/src/api/client.ts): TypeScript HTTP client for Portico servers, tools, user credentials, and OAuth B-1 APIs.
+- [src/components/PorticoConsole.ce.vue](https://github.com/kanmon-hq/portico-ui/blob/main/src/components/PorticoConsole.ce.vue): Root `<portico-console>` custom element component.
+- [src/components/UserAuthModal.vue](https://github.com/kanmon-hq/portico-ui/blob/main/src/components/UserAuthModal.vue): Per-user OAuth B-1 and PAT credential modal.
+- [src/types/index.ts](https://github.com/kanmon-hq/portico-ui/blob/main/src/types/index.ts): Shared TypeScript interfaces (`McpServer`, `McpTool`, `RegisterServerInput`, `UserCredentialStatus`, `TenantOption`).
+
+## Optional
+
+- [README.ja.md](https://github.com/kanmon-hq/portico-ui/blob/main/README.ja.md): Japanese README.
+- [SECURITY.md](https://github.com/kanmon-hq/portico-ui/blob/main/SECURITY.md): Security policy.
+- [LICENSE](https://github.com/kanmon-hq/portico-ui/blob/main/LICENSE): Mozilla Public License 2.0 (MPL-2.0).
