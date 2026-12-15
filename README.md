@@ -134,7 +134,7 @@ export function PorticoAdminPage() {
 
 ### Built-In Console Capabilities
 
-- **MCP Server Registry (`ServerListTab`)**: Search servers by name, URL, or tenant ID; filter by tenant; register external MCP servers (`none`, `bearer`, `api_key`, `oauth2`, `credential_scope: 'tenant' | 'user'`, classic OAuth 2.0 endpoints, or MCP OAuth 2.1 Discovery `.well-known` / DCR); delete servers; trigger manual tool catalog sync (`POST /v1/tools/sync`).
+- **MCP Server Registry (`ServerListTab`)**: Search servers by name, URL, or tenant ID; filter by tenant (auto-discovered via `GET /v1/admin/tenants`); register external MCP servers (`POST /v1/admin/servers`), delete servers (`DELETE /v1/admin/servers/{tenant_id}/{server_id}`), and trigger manual tool catalog sync (`POST /v1/admin/tools/sync`).
 - **Per-User OAuth B-1 & PAT Modal (`UserAuthModal`)**: When `user-id` is provided, displays connection status badges for `credential_scope: "user"` servers and provides one-click Connect, Reconfigure, and Disconnect flows for both Pattern B-1 OAuth (`POST /oauth/authorize` → callback → `POST /oauth/exchange`, storing pending state in `localStorage['portico_oauth_pending']`) and manual PAT / API keys (`PUT /user-credentials`).
 - **Unified Tool Catalog (`ToolCatalogTab`)**: Searchable card grid of aggregated tools showing namespaced tool names, descriptions, source server/app badges, and per-user auth status.
 - **System Overview & Connection Settings Modal**: Architecture overview cards plus a runtime connection editor (`apiBaseUrl`, `apiPrefix`, `adminToken`) with `/livez` connectivity checks and `localStorage` persistence (`portico_ui_*`).

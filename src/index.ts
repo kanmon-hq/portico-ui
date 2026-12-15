@@ -5,7 +5,9 @@ import type {
   McpServer,
   McpTool,
   TenantOption,
-  RegisterServerInput
+  RegisterServerInput,
+  AdminServerListResponse,
+  AdminTenantSummary
 } from './types'
 
 const { Element: PorticoConsoleElement, register: registerPorticoUI } = createKanmonElement(PorticoConsoleSFC, {
@@ -24,7 +26,9 @@ export type {
   McpServer,
   McpTool,
   TenantOption,
-  RegisterServerInput
+  RegisterServerInput,
+  AdminServerListResponse,
+  AdminTenantSummary
 }
 
 export default registerPorticoUI

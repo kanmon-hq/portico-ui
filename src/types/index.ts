@@ -22,6 +22,7 @@ export interface McpServer {
 export interface McpTool {
   name: string
   original_name?: string
+  tenant_id?: string
   server_id?: string
   server_name?: string
   app?: string
@@ -61,4 +62,14 @@ export interface UserCredentialStatus {
   auth_flow: 'oauth' | 'manual_token' | 'none'
   expires_at?: string | null
   updated_at?: string | null
+}
+
+export interface AdminServerListResponse {
+  servers: McpServer[]
+  next_cursor?: string | null
+}
+
+export interface AdminTenantSummary {
+  tenant_id: string
+  servers_count: number
 }

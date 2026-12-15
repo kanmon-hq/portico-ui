@@ -63,12 +63,15 @@ vite.config.ts                      # createKanmonWebComponentConfig library bui
 Constructed with `new PorticoApiClient({ baseUrl?, apiPrefix?, adminToken?, userId? })` (`adminHeaderName: 'X-Admin-Secret'`, default `apiPrefix: '/v1'`, optional `X-User-ID` default header).
 
 - `checkHealth()` → `GET /livez`
-- `fetchServers(tenantId)` / `fetchAllServers(tenantIds)` → `GET {apiPrefix}/servers`
-- `fetchTools(tenantId)` / `fetchAllTools(tenantIds)` → `GET {apiPrefix}/tools`
-- `registerServer(tenantId, payload)` → `POST {apiPrefix}/servers`
-- `updateServer(tenantId, serverId, payload)` → `PATCH {apiPrefix}/servers/{serverId}`
-- `deleteServer(tenantId, serverId)` → `DELETE {apiPrefix}/servers/{serverId}`
-- `syncTools(tenantId)` → `POST {apiPrefix}/tools/sync`
+- `fetchServers(options?)` / `fetchServersPage(options?)` / `fetchAllServers(tenantIds?)` → `GET {apiPrefix}/admin/servers`
+- `fetchTenants()` → `GET {apiPrefix}/admin/tenants`
+- `fetchTools(tenantId?, userId?)` / `fetchAllTools(tenantIds?)` → `GET {apiPrefix}/admin/tools`
+- `registerServer(tenantId, payload)` → `POST {apiPrefix}/admin/servers`
+- `updateServer(tenantId, serverId, payload)` → `PATCH {apiPrefix}/admin/servers/{tenantId}/{serverId}`
+- `deleteServer(tenantId, serverId)` → `DELETE {apiPrefix}/admin/servers/{tenantId}/{serverId}`
+- `syncTools(tenantId?)` → `POST {apiPrefix}/admin/tools/sync`
+- `deleteTenant(tenantId)` → `DELETE {apiPrefix}/admin/tenants/{tenantId}`
+- `deleteUserCredentials(tenantId, userId)` → `DELETE {apiPrefix}/admin/tenants/{tenantId}/users/{userId}`
 - `getUserCredentialStatus(tenantId, serverId, userId?)` → `GET {apiPrefix}/servers/{serverId}/user-credentials/status`
 - `upsertUserCredential(tenantId, serverId, payload, userId?)` → `PUT {apiPrefix}/servers/{serverId}/user-credentials`
 - `deleteUserCredential(tenantId, serverId, userId?)` → `DELETE {apiPrefix}/servers/{serverId}/user-credentials`

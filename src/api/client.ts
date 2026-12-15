@@ -1,5 +1,12 @@
-import { createApiClient, fetchAcrossTenants } from '@kanmon-hq/kanmon-ui'
-import type { McpServer, McpTool, RegisterServerInput, UserCredentialStatus } from '../types'
+import { createApiClient } from '@kanmon-hq/kanmon-ui'
+import type {
+  AdminServerListResponse,
+  AdminTenantSummary,
+  McpServer,
+  McpTool,
+  RegisterServerInput,
+  UserCredentialStatus
+} from '../types'
 
 export class PorticoApiClient {
   private api: ReturnType<typeof createApiClient>
@@ -34,39 +41,130 @@ export class PorticoApiClient {
     return this.api.checkHealth<{ status: string }>(['/livez'])
   }
 
-  async fetchServers(tenantId: string): Promise<McpServer[]> {
-    const data = await this.api.request<McpServer[]>('/servers', { tenantId })
+  // ─── Admin API (/v1/admin/* — Tollgate / Kura 統一) ────────────────────
+
+  async fetchServersPage(options?: {
+    tenantId?: string
+    userId?: string
+    limit?: number
+    cursor?: string
+  }): Promise<{ servers: McpServer[]; nextCursor?: string | null }> {
+    const params = new URLSearchParams()
+    if (options?.tenantId) params.set('tenant_id', options.tenantId)
+    if (options?.userId) params.set('user_id', options.userId)
+    if (options?.limit) params.set('limit', String(options.limit))
+    if (options?.cursor) params.set('cursor', options.cursor)
+    const query = params.toString() ? `?${params.toString()}` : ''
+
+    const data = await this.api.request<AdminServerListResponse | McpServer[]>(`/admin/servers${query}`, {
+      userId: options?.userId
+    })
+    if (Array.isArray(data)) {
+      return { servers: data, nextCursor: null }
+    }
+    return {
+      servers: Array.isArray(data?.servers) ? data.servers : [],
+      nextCursor: data?.next_cursor ?? null
+    }
+  }
+
+  async fetchServers(
+    options?: string | { tenantId?: string; userId?: string; limit?: number; cursor?: string }
+  ): Promise<McpServer[]> {
+    const opts = typeof options === 'string' ? { tenantId: options } : (options ?? {})
+    const res = await this.fetchServersPage({ limit: 500, ...opts })
+    return res.servers
+  }
+
+  async fetchAllServers(tenantIds?: string[]): Promise<McpServer[]> {
+    if (tenantIds && tenantIds.length === 1) {
+      return this.fetchServers(tenantIds[0])
+    }
+    const collected: McpServer[] = []
+    let cursor: string | undefined
+    for (let page = 0; page < 50; page++) {
+      const res = await this.fetchServersPage({ limit: 500, cursor })
+      collected.push(...res.servers)
+      if (!res.nextCursor) break
+      cursor = res.nextCursor
+    }
+    if (tenantIds && tenantIds.length > 1) {
+      const allowed = new Set(tenantIds)
+      return collected.filter((s) => !s.tenant_id || allowed.has(s.tenant_id))
+    }
+    return collected
+  }
+
+  async fetchTenants(): Promise<AdminTenantSummary[]> {
+    const data = await this.api.request<{ tenants?: AdminTenantSummary[] } | AdminTenantSummary[]>('/admin/tenants')
+    if (Array.isArray(data)) return data
+    return Array.isArray(data?.tenants) ? data.tenants : []
+  }
+
+  async fetchTools(tenantId?: string, userId?: string): Promise<McpTool[]> {
+    const params = new URLSearchParams()
+    if (tenantId) params.set('tenant_id', tenantId)
+    if (userId) params.set('user_id', userId)
+    const query = params.toString() ? `?${params.toString()}` : ''
+    const data = await this.api.request<McpTool[]>(`/admin/tools${query}`, { userId })
     return Array.isArray(data) ? data : []
   }
 
-  async fetchAllServers(tenantIds: string[]): Promise<McpServer[]> {
-    return fetchAcrossTenants(tenantIds, (id) => this.fetchServers(id), (s) => s.id, ['tenant_default'])
+  async fetchAllTools(tenantIds?: string[]): Promise<McpTool[]> {
+    if (tenantIds && tenantIds.length === 1) {
+      return this.fetchTools(tenantIds[0])
+    }
+    const all = await this.fetchTools()
+    if (tenantIds && tenantIds.length > 1) {
+      const allowed = new Set(tenantIds)
+      return all.filter((t) => !t.tenant_id || allowed.has(t.tenant_id))
+    }
+    return all
   }
 
-  async fetchTools(tenantId: string): Promise<McpTool[]> {
-    const data = await this.api.request<McpTool[]>('/tools', { tenantId })
-    return Array.isArray(data) ? data : []
-  }
-
-  async fetchAllTools(tenantIds: string[]): Promise<McpTool[]> {
-    return fetchAcrossTenants(tenantIds, (id) => this.fetchTools(id), (t) => t.name, ['tenant_default'])
-  }
-
-  async registerServer(tenantId: string, payload: RegisterServerInput): Promise<any> {
-    return this.api.request('/servers', { method: 'POST', tenantId, body: JSON.stringify(payload) })
+  async registerServer(tenantId: string, payload: RegisterServerInput): Promise<McpServer> {
+    return this.api.request<McpServer>('/admin/servers', {
+      method: 'POST',
+      body: JSON.stringify({ ...payload, tenant_id: tenantId })
+    })
   }
 
   async updateServer(tenantId: string, serverId: string, payload: Partial<RegisterServerInput>): Promise<McpServer> {
-    return this.api.request<McpServer>(`/servers/${serverId}`, { method: 'PATCH', tenantId, body: JSON.stringify(payload) })
+    return this.api.request<McpServer>(
+      `/admin/servers/${encodeURIComponent(tenantId)}/${encodeURIComponent(serverId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload)
+      }
+    )
   }
 
   async deleteServer(tenantId: string, serverId: string): Promise<void> {
-    await this.api.request(`/servers/${serverId}`, { method: 'DELETE', tenantId })
+    await this.api.request(`/admin/servers/${encodeURIComponent(tenantId)}/${encodeURIComponent(serverId)}`, {
+      method: 'DELETE'
+    })
   }
 
-  async syncTools(tenantId: string): Promise<any> {
-    return this.api.request('/tools/sync', { method: 'POST', tenantId })
+  async syncTools(tenantId?: string): Promise<{ status: string; tenant_id?: string | null; tools_count: number }> {
+    const query = tenantId ? `?tenant_id=${encodeURIComponent(tenantId)}` : ''
+    return this.api.request(`/admin/tools/sync${query}`, { method: 'POST' })
   }
+
+  async deleteTenant(tenantId: string): Promise<{ status: string; tenant_id: string; deleted_count: number }> {
+    return this.api.request(`/admin/tenants/${encodeURIComponent(tenantId)}`, { method: 'DELETE' })
+  }
+
+  async deleteUserCredentials(
+    tenantId: string,
+    userId: string
+  ): Promise<{ status: string; tenant_id: string; user_id: string; deleted_count: number }> {
+    return this.api.request(
+      `/admin/tenants/${encodeURIComponent(tenantId)}/users/${encodeURIComponent(userId)}`,
+      { method: 'DELETE' }
+    )
+  }
+
+  // ─── User Self-Service API (/v1/servers/{id}/user-credentials & /oauth) ─
 
   async getUserCredentialStatus(tenantId: string, serverId: string, userId?: string): Promise<UserCredentialStatus> {
     return this.api.request<UserCredentialStatus>(`/servers/${serverId}/user-credentials/status`, { tenantId, userId })

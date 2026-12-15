@@ -19,7 +19,7 @@ import type {
   KanmonStatItem
 } from '@kanmon-hq/kanmon-ui'
 import { PorticoApiClient } from '../api/client'
-import type { McpServer, McpTool, RegisterServerInput, TenantOption } from '../types'
+import type { AdminTenantSummary, McpServer, McpTool, RegisterServerInput, TenantOption } from '../types'
 import ServerListTab from './ServerListTab.vue'
 import ToolCatalogTab from './ToolCatalogTab.vue'
 import UserAuthModal from './UserAuthModal.vue'
@@ -103,13 +103,26 @@ const connectionFields: KanmonConnectionField[] = [
   },
   {
     key: 'adminToken',
-    label: '管理者シークレット / トークン',
+    label: '管理者 API キー (ADMIN_API_KEY)',
     type: 'password',
-    placeholder: 'X-Admin-Secret / Bearer トークン'
+    placeholder: 'Bearer / X-Admin-Secret トークン'
   }
 ]
 
 const parsedTenants = computed<TenantOption[]>(() => parseTenantsJson(props.tenantsJson))
+const discoveredTenants = ref<AdminTenantSummary[]>([])
+const availableTenants = computed<TenantOption[]>(() => {
+  const byId = new Map<string, TenantOption>()
+  for (const t of parsedTenants.value) {
+    byId.set(t.id, t)
+  }
+  for (const dt of discoveredTenants.value) {
+    if (!byId.has(dt.tenant_id)) {
+      byId.set(dt.tenant_id, { id: dt.tenant_id, name: dt.tenant_id })
+    }
+  }
+  return Array.from(byId.values())
+})
 
 const servers = ref<McpServer[]>([])
 const tools = ref<McpTool[]>([])
@@ -149,7 +162,7 @@ const addServerFields = computed<KanmonFormFieldSchema[]>(() => [
     half: true,
     options: [
       { value: 'tenant_default', label: 'デフォルト (tenant_default)' },
-      ...parsedTenants.value.map((t) => ({ value: t.id, label: t.name }))
+      ...availableTenants.value.filter((t) => t.id !== 'tenant_default').map((t) => ({ value: t.id, label: t.name }))
     ]
   },
   {
@@ -266,15 +279,23 @@ async function refreshData() {
   alert.clear()
   await action.run(
     async () => {
-      const tenantIds = props.tenantId
-        ? [props.tenantId]
-        : parsedTenants.value.map((t) => t.id)
-      const [fetchedServers, fetchedTools] = await Promise.all([
-        client.fetchAllServers(tenantIds),
-        client.fetchAllTools(tenantIds)
-      ])
-      servers.value = fetchedServers
-      tools.value = fetchedTools
+      if (props.tenantId) {
+        const [fetchedServers, fetchedTools] = await Promise.all([
+          client.fetchServers(props.tenantId),
+          client.fetchTools(props.tenantId)
+        ])
+        servers.value = fetchedServers
+        tools.value = fetchedTools
+      } else {
+        const [fetchedServers, fetchedTools, fetchedTenants] = await Promise.all([
+          client.fetchAllServers(),
+          client.fetchAllTools(),
+          client.fetchTenants().catch(() => [] as AdminTenantSummary[])
+        ])
+        servers.value = fetchedServers
+        tools.value = fetchedTools
+        discoveredTenants.value = fetchedTenants
+      }
     },
     { errorPrefix: 'データ取得に失敗しました', retryable: true }
   )
@@ -312,16 +333,12 @@ async function handleDeleteServer(server: McpServer) {
 }
 
 async function handleSyncTools() {
-  const tenantIds =
+  const targetTenantId =
     selectedTenantFilter.value && selectedTenantFilter.value !== 'all' && selectedTenantFilter.value !== 'builtin'
-      ? [selectedTenantFilter.value]
-      : props.tenantId
-        ? [props.tenantId]
-        : parsedTenants.value.length > 0
-          ? parsedTenants.value.map((t) => t.id)
-          : ['tenant_default']
+      ? selectedTenantFilter.value
+      : props.tenantId || undefined
 
-  await action.run(() => Promise.all(tenantIds.map((tId) => client.syncTools(tId))), {
+  await action.run(() => client.syncTools(targetTenantId), {
     successMessage: 'ツールカタログの同期を完了しました。',
     errorPrefix: '同期に失敗しました',
     onSuccess: () => refreshData()
@@ -449,7 +466,7 @@ onMounted(refreshData)
       v-if="activeTab === 'servers'"
       v-model:selected-tenant-filter="selectedTenantFilter"
       :servers="servers"
-      :tenants="parsedTenants"
+      :tenants="availableTenants"
       :tenant-id="tenantId"
       :user-id="userId"
       :is-loading="action.isLoading.value"
