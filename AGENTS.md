@@ -83,6 +83,7 @@ Constructed with `new PorticoApiClient({ baseUrl?, apiPrefix?, adminToken?, user
 ## 6. Build, Dev Proxy & Invariants
 
 - **Dev server**: `npm run dev` runs Vite on `:5173` and proxies `/v1`, `/livez`, `/readyz` to `http://localhost:8001`.
+- **Unit tests**: `npm test` runs `vitest run` (`src/api/client.test.ts`).
 - **Build & type-check**: `npm run build` executes `vue-tsc --noEmit && vite build`.
 - **Publishing invariant**: Keep package scope `@kanmon-hq/portico-ui`, `repository.url`, and `publishConfig.registry` (`https://npm.pkg.github.com`) intact in `package.json`.
 - **Secret handling invariant**: Never hardcode production gateway/admin secrets in source files; use `.env` for local development or server-side BFF header injection in production.
