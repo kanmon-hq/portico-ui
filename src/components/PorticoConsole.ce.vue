@@ -19,6 +19,7 @@ import type {
   KanmonStatItem
 } from '@kanmon-hq/kanmon-ui'
 import { PorticoApiClient } from '../api/client'
+import { getDefaultAdminToken, getDefaultApiBaseUrl, getDefaultApiPrefix } from '../config'
 import type { AdminTenantSummary, McpServer, McpTool, RegisterServerInput, TenantOption } from '../types'
 import ServerListTab from './ServerListTab.vue'
 import ToolCatalogTab from './ToolCatalogTab.vue'
@@ -54,9 +55,9 @@ const client = new PorticoApiClient({ userId: props.userId })
 const connection = useKanmonConnection({
   storagePrefix: 'portico_ui_',
   fields: {
-    apiBaseUrl: { storageKey: 'api_base_url', prop: () => props.apiBaseUrl, defaultValue: '' },
-    apiPrefix: { storageKey: 'api_prefix', prop: () => props.apiPrefix, defaultValue: '/v1' },
-    adminToken: { storageKey: 'admin_token', prop: () => props.adminToken, defaultValue: '' }
+    apiBaseUrl: { storageKey: 'api_base_url', prop: () => props.apiBaseUrl, defaultValue: getDefaultApiBaseUrl() },
+    apiPrefix: { storageKey: 'api_prefix', prop: () => props.apiPrefix, defaultValue: getDefaultApiPrefix() },
+    adminToken: { storageKey: 'admin_token', prop: () => props.adminToken, defaultValue: getDefaultAdminToken() }
   },
   async onApply(vals) {
     client.setBaseUrl(vals.apiBaseUrl)

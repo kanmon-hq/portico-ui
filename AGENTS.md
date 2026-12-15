@@ -14,6 +14,7 @@ Concise architectural reference for coding agents working with or integrating **
 ```text
 src/
   index.ts                          # Library entrypoint: exports custom element, registerPorticoUI, SFC, client, types
+  config.ts                         # window.__PORTICO_CONFIG__ & VITE_PORTICO_* runtime config resolver
   types/index.ts                    # Domain & API TypeScript interfaces (McpServer, McpTool, RegisterServerInput, UserCredentialStatus, TenantOption)
   api/client.ts                     # PorticoApiClient wrapping Portico servers, tools, user-credentials, and OAuth B-1 endpoints
   styles/main.css                   # @kanmon-hq/kanmon-ui/style.css + Tailwind CSS v4 bundled into Shadow DOM
@@ -53,7 +54,8 @@ vite.config.ts                      # createKanmonWebComponentConfig library bui
 
 1. `localStorage` overrides saved via the connection modal (`portico_ui_api_base_url`, `portico_ui_api_prefix`, `portico_ui_admin_token`).
 2. Component attributes / props (`api-base-url`, `api-prefix`, `admin-token`, `tenant-id`, `user-id`, `tenants-json`).
-3. Defaults (`""`, `"/v1"`, `""`, `[]`).
+3. `window.__PORTICO_CONFIG__` or Vite env vars (`VITE_PORTICO_API_BASE_URL`, `VITE_PORTICO_API_PREFIX`, `VITE_PORTICO_ADMIN_TOKEN`, `VITE_PORTICO_TENANT_ID`, `VITE_PORTICO_USER_ID`).
+4. Defaults (`""`, `"/v1"`, `""`, `[]`).
 
 - **OAuth Callback Handoff**: `PorticoConsole.ce.vue` writes pending Pattern B-1 OAuth metadata to `localStorage['portico_oauth_pending']` (`{ serverId, serverName, tenantId, userId, state, redirectUri }`). The local dev host `index.html` consumes `?code=...&state=...` and calls `POST /v1/servers/{serverId}/oauth/exchange`.
 - **Dev Host Env Vars (`index.html`)**: `VITE_PORTICO_API_BASE_URL`, `VITE_PORTICO_ADMIN_TOKEN`, `VITE_PORTICO_TENANT_ID` (default `tenant_default`), `VITE_PORTICO_USER_ID` (default `dev_user_1`).
